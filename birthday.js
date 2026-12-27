@@ -118,7 +118,9 @@ const T = {
   done:       4.60,
 };
 
-const SS = 168;
+let SS = 168;
+let isMobile = false;
+let spritesBuiltFor = 0;
 
 function heartShape(c, x, top, w, h){
   c.beginPath();
@@ -192,6 +194,10 @@ function makeSparkle(){
 
 let SPR = { crisp: [], soft: [] }, BOKEH = [], SPARKLE = null;
 function buildSprites(){
+  const targetSS = isMobile ? 112 : 168;
+  if (spritesBuiltFor === targetSS && SPR.crisp.length) return;
+  SS = targetSS;
+  spritesBuiltFor = targetSS;
   SPR = { crisp: BLOSSOM.map((b) => makeBlossom(b, false)), soft: BLOSSOM.map((b) => makeBlossom(b, true)) };
   BOKEH = [makeBokeh('255,224,188'), makeBokeh('216,184,255'), makeBokeh('255,238,210')];
   SPARKLE = makeSparkle();
@@ -266,11 +272,12 @@ function buildScene(){
   groundGrad.addColorStop(0, 'rgba(255,205,165,0.5)');
   groundGrad.addColorStop(1, 'rgba(255,205,165,0)');
 
-  for (let i = 0; i < 11; i++){
+  const orbCount = isMobile ? 6 : 11;
+  for (let i = 0; i < orbCount; i++){
     orbs.push({ x: rand(0, W), y: rand(0, H), r: rand(W * 0.05, W * 0.17), vy: rand(-6, -16), drift: rand(-0.3, 0.3), phase: rand(0, 6.28), alpha: rand(0.05, 0.13), sprite: pick(BOKEH) });
   }
 
-  const FN = wide ? 18 : 15;
+  const FN = isMobile ? 9 : (wide ? 18 : 15);
   for (let i = 0; i < FN; i++){
     const depth = Math.random();
     floaters.push({
@@ -321,7 +328,9 @@ function buildScene(){
   const sc = (T.branchSpan - T.trunkStart) / (maxT0 - T.trunkStart);
   for (const b of branches) b.t0 = T.trunkStart + (b.t0 - T.trunkStart) * sc;
 
-  const COUNT = Math.round(clamp(rx * ry / 56, 250, 440));
+  const COUNT = isMobile
+    ? Math.round(clamp(rx * ry / 72, 170, 240))
+    : Math.round(clamp(rx * ry / 56, 250, 440));
   const baseBox = clamp(Math.min(W, H) * 0.115, 30, 74);
   let guard = 0;
   while (hearts.length < COUNT && guard < COUNT * 50){
@@ -350,7 +359,7 @@ function drawGodRays(t, intensity){
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const ox = cx, oy = cy - ry * 0.35, R = Math.hypot(W, H) * 1.1;
-  const rays = 9, sweep = Math.sin(t * 0.07) * 0.18;
+  const rays = isMobile ? 5 : 9, sweep = Math.sin(t * 0.07) * 0.18;
   for (let i = 0; i < rays; i++){
     const a = -Math.PI / 2 + sweep + (i - (rays - 1) / 2) * 0.2;
     const hw = 0.035 + 0.02 * (0.5 + 0.5 * Math.sin(t * 0.5 + i * 1.7));
@@ -437,7 +446,8 @@ function drawHearts(t){
 
 function updateTwinkles(t, dt){
   const active = t > T.bloomT0 + T.bloomSpan * 0.45;
-  if (active && twinkles.length < 9 && Math.random() < 0.5){
+  const maxTwinkles = isMobile ? 5 : 9;
+  if (active && twinkles.length < maxTwinkles && Math.random() < 0.5){
     const h = hearts[(Math.random() * hearts.length) | 0];
     if (h) twinkles.push({ x: h.x, y: h.y, size: rand(0.6, 1.3) * (Math.min(W, H) * 0.05), age: 0, life: rand(0.7, 1.2), rot: rand(0, 6.28) });
   }
@@ -464,7 +474,7 @@ function drawPetals(t, dt){
     p.y += p.vy * dt; p.rot += p.vrot * dt;
     if (p.y >= p.land){
       rested.push({ x: clamp(p.x, 6, W - 6), y: p.land, box: p.box, idx: p.idx, rot: p.rot, a: rand(0.7, 0.95) });
-      if (rested.length > 90) rested.shift();
+      if (rested.length > (isMobile ? 45 : 90)) rested.shift();
       petals.splice(i, 1); continue;
     }
     const a = p.age < 0.3 ? p.age / 0.3 : 1;
@@ -496,7 +506,12 @@ function treeFrame(now){
   drawBranches(t);
   drawHearts(t);
   updateTwinkles(t, dt);
-  if (t > T.petalT0 && now - lastPetal > 150){ spawnPetal(); spawnPetal(); lastPetal = now; }
+  const petalGap = isMobile ? 220 : 150;
+  if (t > T.petalT0 && now - lastPetal > petalGap){
+    spawnPetal();
+    if (!isMobile) spawnPetal();
+    lastPetal = now;
+  }
   drawPetals(t, dt);
   drawRested();
   drawFloaters(t, dt, true);
@@ -553,7 +568,8 @@ const kChars = [...line1Chars, ...line2Chars];
 /* drifting light motes behind the scene */
 function buildMotes(){
   motes.innerHTML = '';
-  for (let i = 0; i < 12; i++){
+  const moteCount = isMobile ? 7 : 12;
+  for (let i = 0; i < moteCount; i++){
     const m = document.createElement('span');
     m.className = 'mote';
     const s = rand(4, 12);
@@ -892,8 +908,9 @@ function resetAll(){
    SIZING + BOOT
    ============================================================ */
 function resize(){
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
   W = canvas.clientWidth; H = canvas.clientHeight;
+  isMobile = Math.min(W, H) < 640;
+  dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   buildSprites();

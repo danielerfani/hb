@@ -140,11 +140,14 @@ body{
    JS from measured geometry; everything below is in the rig's own space. */
 .archery{
   position:absolute; top:0; left:0;    /* JS sets left/top so the grip anchors */
-  width:clamp(100px, 18vw, 168px);     /* smaller, daintier bow — delicate against the heart */
+  width:clamp(112px, 22vw, 168px);    /* easy to grab on phones, delicate on desktop */
   cursor:grab;
   -webkit-tap-highlight-color:transparent;
   touch-action:none;                   /* we own the drag gesture */
   will-change:transform;
+}
+.archery::before{
+  content:""; position:absolute; inset:-22px; /* generous thumb hit-area on mobile */
 }
 .archery:active{ cursor:grabbing; }
 .archery:focus-visible{ outline:none; }
@@ -424,9 +427,9 @@ body{
    REPLAY
    ============================================================ */
 .replay{
-  position:absolute; right:20px; bottom:18px; z-index:7;
+  position:absolute; right:18px; bottom:max(18px, env(safe-area-inset-bottom, 18px)); z-index:7;
   display:inline-flex; align-items:center; gap:7px;
-  padding:9px 15px 9px 12px; border-radius:999px;
+  padding:10px 16px 10px 13px; border-radius:999px;
   font:600 12.5px/1 "Cormorant Garamond", Georgia, serif; letter-spacing:.12em; text-transform:uppercase;
   color:#8a4a5a; background:rgba(255,248,242,.72);
   border:1px solid rgba(150,60,80,.18);
@@ -452,6 +455,25 @@ body{
   position:absolute; inset:0;
   background:url('/textures/grain.png') repeat;
   background-size:300px; opacity:.05; mix-blend-mode:overlay;
+}
+
+/* ============================================================
+   MOBILE OPTIMIZATION — layout + GPU performance on phones
+   ============================================================ */
+@media (max-width: 680px){
+  .hero__eyebrow{ top:10%; font-size:clamp(16px, 4.6vw, 22px); }
+  .hero__hint{ bottom:max(7%, env(safe-area-inset-bottom, 22px)); }
+  .blob{ filter:blur(28px); }
+  .wish{
+    left:6%; right:6%; max-width:none;
+    bottom:max(10.5%, calc(env(safe-area-inset-bottom, 16px) + 46px));
+    text-align:center;
+  }
+  .wish__eyebrow{ font-size:clamp(16px, 4.6vw, 22px); }
+  .wish__hero{ font-size:clamp(42px, 12.5vw, 68px); }
+  .wish__rule{ margin:.16em auto .44em; transform-origin:center; }
+  .wish__sub{ font-size:clamp(14px, 3.8vw, 18px); }
+  .grade__grain{ display:none; } /* saves full-screen overlay blend pass on mobile GPU */
 }
 
 /* ============================================================
