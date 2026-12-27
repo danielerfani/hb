@@ -424,6 +424,32 @@ body{
 @keyframes twk{ 0%,100%{ opacity:0; transform:scale(.5) rotate(-12deg); } 45%{ opacity:1; transform:scale(1.05) rotate(16deg); } }
 
 /* ============================================================
+   SOUND TOGGLE
+   ============================================================ */
+.soundBtn{
+  position:absolute;
+  top:max(16px, env(safe-area-inset-top, 16px));
+  right:16px;
+  z-index:10;
+  width:40px; height:40px;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:999px;
+  color:#7e3f6e;
+  background:rgba(255,248,242,.74);
+  border:1px solid rgba(130,60,120,.18);
+  box-shadow:0 6px 18px -8px rgba(90,20,80,.35);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .2s var(--ease-out), background .25s ease, opacity .25s ease;
+}
+.soundBtn:hover{ background:rgba(255,252,248,.94); transform:scale(1.05); }
+.soundBtn:active{ transform:scale(.95); }
+.soundBtn__off{ display:none; }
+.soundBtn.is-muted .soundBtn__on{ display:none; }
+.soundBtn.is-muted .soundBtn__off{ display:block; }
+
+/* ============================================================
    REPLAY
    ============================================================ */
 .replay{

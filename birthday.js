@@ -20,6 +20,7 @@
    ============================================================ */
 
 import gsap from 'gsap';
+import { audio } from './audio.js';
 
 /* the pen-stroke plugin: a `drawn` 0..1 property for the underline */
 gsap.registerPlugin({
@@ -67,6 +68,7 @@ const barBot  = $('barBot');
 const uline   = $('uline').querySelector('.uline__path');
 const bloom   = $('bloom');
 const replay  = $('replay');
+const soundBtn= $('soundBtn');
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isRecord     = new URLSearchParams(location.search).has('record');
@@ -76,7 +78,10 @@ const isRecord     = new URLSearchParams(location.search).has('record');
    times so the audio can never drift from the picture. --- */
 if (isRecord) window.bdayCues = [];
 let recT0 = 0;
-function cue(name){ if (isRecord && recT0) window.bdayCues.push({ cue: name, t: (performance.now() - recT0) / 1000 }); }
+function cue(name){
+  if (isRecord && recT0) window.bdayCues.push({ cue: name, t: (performance.now() - recT0) / 1000 });
+  if (!isRecord) audio.playCue(name);
+}
 
 /* ============================================================
    MATH HELPERS
@@ -642,6 +647,7 @@ function setDraw(d){
   gsap.set(arrow, { x: arrowBaseX, y: arrowBaseY + curDraw });   // local +Y = pull back
   nockProxy.val = REST_NOCK + curDraw / svgScale; applyNock();
   gsap.set(aim, { opacity: 0.55 * (curDraw / maxDraw) });
+  if (drawing && curDraw > 6) audio.playDrawTension(curDraw / maxDraw);
 }
 
 /* the target heart's beat — gentle, alive; killed the instant we fire */
@@ -937,6 +943,36 @@ if (reduceMotion){
   document.fonts && document.fonts.ready.then(() => { refreshRig(); setDraw(0); });
   enter();
   replay.addEventListener('click', resetAll);
+}
+
+/* --- romantic music + SFX autoplay & toggle -------------------------------- */
+if (!isRecord && soundBtn) {
+  const syncSoundUI = (_playing, muted) => {
+    soundBtn.classList.toggle('is-muted', muted);
+    soundBtn.setAttribute('aria-pressed', String(!muted));
+  };
+  audio.onStateChange = syncSoundUI;
+
+  soundBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    audio.toggleMute();
+  });
+
+  // Try immediate autoplay (works when browser allows it)
+  audio.unlock();
+
+  // Guarantee seamless start on the very first touch/click/key anywhere (iOS/Android)
+  const unlockOnce = () => {
+    if (!audio.muted) audio.unlock();
+    if (audio.isPlaying()) {
+      window.removeEventListener('pointerdown', unlockOnce, true);
+      window.removeEventListener('touchstart', unlockOnce, true);
+      window.removeEventListener('keydown', unlockOnce, true);
+    }
+  };
+  window.addEventListener('pointerdown', unlockOnce, true);
+  window.addEventListener('touchstart', unlockOnce, true);
+  window.addEventListener('keydown', unlockOnce, true);
 }
 
 /* ============================================================
